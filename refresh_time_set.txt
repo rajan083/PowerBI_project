@@ -1,0 +1,12 @@
+
+ -- **to schedule the task at a particular time** ---
+schtasks /create /tn "PBI Daily Refresh" /tr D:\Work\PowerBI_project\daily.bat /sc daily /st 20:00 /f
+
+ -- ** to check the scheduled time** -- 
+schtasks /query /tn "PBI Daily Refresh"
+
+ -- **to run the daily task** -- 
+schtasks /run /tn "PBI Daily Refresh"
+
+ -- **to remove the scheduled tasks** --
+schtasks /delete /tn "PBI Daily Refresh" /f
