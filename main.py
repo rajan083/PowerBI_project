@@ -3,15 +3,18 @@ Reads the portal's MongoDB directly (no API) and writes one CSV per collection f
 There are no other saved files: the CSV itself is the saved data. Each CSV is built in a
 temporary file and swapped in only when it is complete, so Power BI never sees a half-written file.
 
-    python main.py                          -> same as "refresh"
+    python main.py                          -> same as "refresh" (all reports: the 6 main ones and the other collections)
     python main.py check                    -> test the connection, show document counts
     python main.py refresh                  -> read every document and rewrite the CSV
     python main.py refresh --fresh          -> same, but ignore any saved progress and start over
     python main.py sync                     -> re-read only the last 60 days and merge them into the existing CSV
     python main.py sync --days 30           -> same, but only the last 30 days
-    python main.py refresh --only DataOutInvoiceCollection   -> only the named reports
+    python main.py refresh --main           -> only the 6 main MIS reports
+    python main.py refresh --collections    -> only the other collections (not the main reports)
+    python main.py sync --main              -> same options work with sync and check (--main / --collections)
+    python main.py refresh --only DataOutInvoiceCollection   -> only the named reports (from either group)
     python main.py refresh --limit 500      -> test: first 500 documents per report, written to <name>.test.csv
-
+    
 Resuming a stopped refresh:
     Documents are read in _id order, BATCH (100,000) per query. If the connection drops, the read
     waits and continues from the last document (up to MAX_RETRIES times). If the run is stopped
@@ -71,14 +74,17 @@ MAX_RETRIES = 8
 RESUME_WITHIN_HOURS = 12
 
 # Power BI query name -> MongoDB collection name (the CSV is named after the collection).
-COLLECTIONS = {
+
+MAIN_REPORTS = {
     "MISDailyOrderBooking":"itclabs_prod_data_out_invoiced_order",
     "MISTATReport":"itclabs_prod_final_data_out_tatReport_collection",
     "MISParameterWiseEquipmentPrice":"itclabs_prod_data_out_parameter_equipment_price", 
     "ProductTestMasterMISReport":"itclabs_prod_product_test_master_collection",
     "MISQualitekBBSRAccountSalesReport":"bbsr_prod_data_out_account_sales_collection",
     "MISSalesReport":"itclabs_prod_final_data_out_sales_collection",
+}
 
+COLLECTIONS = {
     "BBSRDataOutDailyInvoiceCollection": "bbsr_data_out_daily_invoice_collection",
     "BBSRProdFinalDailyInvoiceChartCollection": "bbsr_prod_final_daily_invoice_chart_collection",
     "ApplicationUserCollection": "itclabs_prod_application_user_collection",
@@ -352,6 +358,8 @@ def main():
     ap.add_argument("--limit", type=int, default=0, help="test (refresh): only this many documents per report")
     ap.add_argument("--days", type=int, default=SYNC_DAYS, help="sync: how many days back to re-read")
     ap.add_argument("--fresh", action="store_true", help="refresh: ignore saved progress and start over")
+    ap.add_argument("--main", action= "store_true", help="only the main MIS Report")
+    ap.add_argument("--collections", action= "store_true", help="only the other collections (not the main reports)")
     args = ap.parse_args()
     label = "test" if args.limit and args.mode == "refresh" else args.mode
     db = MongoClient(MONGO_URI, serverSelectionTimeoutMS=15000, socketTimeoutMS=120000)[MONGO_DB]
@@ -359,9 +367,19 @@ def main():
     failed = []
     timings = []
     run_start = time.perf_counter()
-    for name, collection in COLLECTIONS.items():
-        if args.only and name not in args.only:
-            continue
+    ALL_REPORTS= {**MAIN_REPORTS, **COLLECTIONS}
+    if args.only:
+        unknown= [n for n in args.only if n not in ALL_REPORTS]
+        if unknown:
+            sys.exit(f"'Unknown report name(s): {', '.join(unknown)}")
+        targets= {n:c for n,c in ALL_REPORTS.items() if n in args.only}
+    elif args.main:
+        targets= MAIN_REPORTS
+    elif args.collections:
+        targets= COLLECTIONS
+    else:
+        targets= ALL_REPORTS
+    for name, collection in targets.items():
         print(f"\n{name}")
         if not collection:
             print("  skipped: collection name not set yet")
