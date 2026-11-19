@@ -2,3 +2,4 @@
 data/*
 .venv/*
 fetched_data/*
+prank.py

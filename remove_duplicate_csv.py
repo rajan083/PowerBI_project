@@ -1,9 +1,9 @@
 """Deletes the *.test.csv files that `main.py refresh --limit N` leaves behind.
 Real CSVs (without .test) are never touched.
 
-    python clean_test_csv.py                -> dry run: lists what would be deleted
-    python clean_test_csv.py --delete       -> actually deletes
-    python clean_test_csv.py --dir "D:\\Work\\PowerBI_project\\data\\csv" --delete
+    python remove_duplicate_csv.py                -> dry run: lists what would be deleted
+    python remove_duplicate_csv.py --delete       -> actually deletes
+    python remove_duplicate_csv.py --dir "D:\\Work\\PowerBI_project\\data\\csv" --delete
 """
 import argparse, os
 from pathlib import Path
