@@ -75,35 +75,13 @@ RESUME_WITHIN_HOURS = 12
 
 # Power BI query name -> MongoDB collection name (the CSV is named after the collection).
 
-MAIN_REPORTS = {
-    "MISDailyOrderBooking":"itclabs_prod_data_out_invoiced_order",
-    "MISTATReport":"itclabs_prod_final_data_out_tatReport_collection",
-    "MISParameterWiseEquipmentPrice":"itclabs_prod_data_out_parameter_equipment_price", 
-    "ProductTestMasterMISReport":"itclabs_prod_product_test_master_collection",
-    "MISQualitekBBSRAccountSalesReport":"bbsr_prod_data_out_account_sales_collection",
-    "MISSalesReport":"itclabs_prod_final_data_out_sales_collection",
-}
+COLLECTION_NAMES = Path(os.getenv("COLLECTION_NAMES", HERE / "collection_names.json"))
+if not COLLECTION_NAMES.exists():
+    sys.exit(f"Missing {COLLECTION_NAMES.name}. Copy config.example.json and fill in your collection names.")
 
-COLLECTIONS = {
-    "BBSRDataOutDailyInvoiceCollection": "bbsr_data_out_daily_invoice_collection",
-    "BBSRProdFinalDailyInvoiceChartCollection": "bbsr_prod_final_daily_invoice_chart_collection",
-    "ApplicationUserCollection": "itclabs_prod_application_user_collection",
-    "CustomerContactCollection": "itclabs_prod_customer_contact_collection",
-    "CustomerMasterCollection": "itclabs_prod_customer_master_collection",
-    "DataOutAccountSalesCollection": "itclabs_prod_data_out_account_sales_collection",
-    "DataOutInvoiceCollection": "itclabs_prod_data_out_invoice_collection",
-    "DataoutInvoiceSalesCollection": "itclabs_prod_data_out_invoice_sales_collection",
-    "DataOutOrderCollection": "itclabs_prod_data_out_order_collection",
-    "FinalTravelPlanCollection": "itclabs_prod_final_travel_plan_collection",
-    "InvoiceDataOutTATReportCollection": "itclabs_prod_invoice_data_out_tatReport_collection",
-    "OrderOTPJoiningDetailsCollection": "itclabs_prod_order_otp_joining_details_collection",
-    "TATReportOrderCollection": "itclabs_prod_tat_report_order_collection",
-    "TravelCustomerVisitCollection": "itclabs_prod_travel_customer_visit_collection",
-    "TravelPlanCollection": "itclabs_prod_travel_plan_collection",
-    "TruckSealingMIS": "itclabs_prod_truck_sealing_mis",
-    "RequestQuoteParametersDetails": "itclabs_prod_request_quote_parameters_details",
-    "DataOutOTPCollection":"itclabs_prod_data_out_OTP_collection",
-}
+cfg = json.loads(COLLECTION_NAMES.read_text(encoding="utf-8"))
+MAIN_REPORTS = cfg["MAIN_REPORTS"]
+COLLECTIONS = cfg["COLLECTIONS"]
 
 
 def csv_file(collection, test=False):
