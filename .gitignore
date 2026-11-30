@@ -4,3 +4,4 @@ data/*
 fetched_data/*
 prank.py
 collection_names.json
+collection_for_dashboard.txt
